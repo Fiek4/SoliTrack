@@ -3,6 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)            // Necesario para que Room genere su código
+    alias(libs.plugins.kover)          // Mide la cobertura de las pruebas unitarias
 }
 
 android {
@@ -102,4 +103,34 @@ dependencies {
     androidTestImplementation(libs.androidx.ui.test.junit4)
     debugImplementation(libs.androidx.ui.tooling)
     debugImplementation(libs.androidx.ui.test.manifest)
+}
+
+// Cobertura: se mide solo la lógica (ViewModel, Repository, modelos).
+// Se excluye lo que no se prueba con tests unitarios: pantallas Compose,
+// tema visual, navegación, código generado por Room y las clases que solo
+// llaman a Android (cámara, notificaciones, WhatsApp, armado de BD y Retrofit).
+kover {
+    reports {
+        filters {
+            excludes {
+                annotatedBy("androidx.compose.runtime.Composable")
+                packages(
+                    "com.example.solitrack.ui.theme",
+                    "com.example.solitrack.ui.navigation"
+                )
+                classes(
+                    "*_Impl", "*_Impl\$*",          // código generado por Room
+                    "*.BuildConfig",
+                    "*ComposableSingletons*",
+                    "*.MainActivity",
+                    "*.SoliTrackApp",
+                    "*.AppDatabase", "*.AppDatabase\$*",
+                    "*.RetrofitInstance",
+                    "*.CamaraUtils",
+                    "*.CompartirUtils",
+                    "*.NotificacionUtils"
+                )
+            }
+        }
+    }
 }
