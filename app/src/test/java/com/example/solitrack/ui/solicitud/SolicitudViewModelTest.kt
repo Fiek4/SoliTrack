@@ -170,6 +170,104 @@ class SolicitudViewModelTest : StringSpec({
         coVerify { repo.crear(any(), any(), any(), any(), any(), cliente) }
     }
 
+    "editar: el formulario se carga con los datos de la solicitud" {
+        val repo = repoSolicitudes()
+        coEvery { repo.obtenerPorId(5) } returns solicitud(5)
+        val vm = crearViewModel(solicitudRepo = repo)
+
+        vm.iniciarFormulario(5)
+        vm.iniciarFormulario(9)          // si la pantalla se recompone, no se recarga
+
+        vm.uiState.value.id shouldBe 5L
+        vm.uiState.value.titulo shouldBe "Solicitud 5"
+        vm.uiState.value.servicio shouldBe "Hosting básico"
+        coVerify(exactly = 0) { repo.obtenerPorId(9) }
+    }
+
+    "editar: guardar actualiza la solicitud en vez de crear otra" {
+        val repo = repoSolicitudes()
+        coEvery { repo.obtenerPorId(5) } returns solicitud(5)
+        coEvery { repo.actualizar(any(), any(), any(), any(), any(), any()) } returns Unit
+        val vm = crearViewModel(solicitudRepo = repo)
+        vm.iniciarFormulario(5)
+
+        vm.onTituloChange("  Solicitud editada  ")
+        vm.onEvidenciaCapturada("content://foto")
+        vm.guardar()
+
+        coVerify { repo.actualizar(5, "Solicitud editada", any(), "Hosting", "Hosting básico", "content://foto") }
+        coVerify(exactly = 0) { repo.crear(any(), any(), any(), any(), any(), any()) }
+        vm.uiState.value.guardadoExitosamente shouldBe true
+    }
+
+    "si Room falla al guardar se muestra un error general" {
+        val repo = repoSolicitudes()
+        coEvery { repo.crear(any(), any(), any(), any(), any(), any()) } throws RuntimeException("Error de BD")
+        val vm = crearViewModel(solicitudRepo = repo)
+
+        vm.onTituloChange("Sitio web caído")
+        vm.onDescripcionChange("El sitio de la empresa no carga")
+        vm.onCategoriaChange("Hosting")
+        vm.onServicioChange("Hosting básico")
+        vm.guardar()
+
+        vm.uiState.value.errorGeneral.shouldNotBeNull()
+        vm.uiState.value.guardando shouldBe false
+        vm.uiState.value.guardadoExitosamente shouldBe false
+    }
+
+    "sin sesión iniciada no se puede crear una solicitud" {
+        val repo = repoSolicitudes()
+        val vm = crearViewModel(solicitudRepo = repo, usuario = null)
+
+        vm.onTituloChange("Sitio web caído")
+        vm.onDescripcionChange("El sitio de la empresa no carga")
+        vm.onCategoriaChange("Hosting")
+        vm.onServicioChange("Hosting básico")
+        vm.guardar()
+
+        vm.uiState.value.errorGeneral.shouldNotBeNull()
+        coVerify(exactly = 0) { repo.crear(any(), any(), any(), any(), any(), any()) }
+    }
+
+    "elegir un servicio no reemplaza la categoría si ya estaba elegida" {
+        val vm = crearViewModel()
+
+        vm.onCategoriaChange("Hosting")
+        vm.onServicioSeleccionado(seo)
+        vm.onQuitarEvidencia()
+
+        vm.uiState.value.categoria shouldBe "Hosting"
+        vm.uiState.value.servicio shouldBe "Posicionamiento SEO"
+        vm.uiState.value.evidenciaUri.shouldBeNull()
+    }
+
+    // ---------- FILTROS ----------
+
+    "los filtros se combinan y tocar el filtro activo lo quita" {
+        val repo = repoSolicitudes()
+        every { repo.obtenerTodas() } returns flowOf(
+            listOf(
+                solicitud(1),
+                solicitud(2).copy(titulo = "Correo sin envío", estado = "En proceso", prioridad = "Alta"),
+                solicitud(3).copy(estado = "En proceso", prioridad = "Baja")
+            )
+        )
+        val vm = crearViewModel(solicitudRepo = repo, usuario = admin)
+
+        vm.onFiltroEstado("En proceso")
+        vm.solicitudesFiltradas.first { it != null }?.map { it.id } shouldBe listOf(2L, 3L)
+
+        vm.onFiltroPrioridad("Alta")
+        vm.solicitudesFiltradas.first { it?.size == 1 }?.map { it.id } shouldBe listOf(2L)
+
+        vm.onFiltroPrioridad("Alta")      // segundo toque: quita el filtro
+        vm.onFiltroEstado("En proceso")
+        vm.onBusquedaChange("correo")
+        vm.filtros.value shouldBe FiltrosLista(busqueda = "correo")
+        vm.solicitudesFiltradas.first { it?.size == 1 }?.map { it.id } shouldBe listOf(2L)
+    }
+
     "eliminar le pide al repositorio borrar la solicitud" {
         val repo = repoSolicitudes()
         coEvery { repo.eliminar(3) } returns Unit
