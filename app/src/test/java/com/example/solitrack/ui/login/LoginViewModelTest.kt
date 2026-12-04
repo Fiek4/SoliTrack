@@ -1,5 +1,6 @@
 package com.example.solitrack.ui.login
 
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.local.UsuarioEntity
 import com.example.solitrack.data.model.Rol
 import com.example.solitrack.data.repository.AuthRepository
@@ -68,5 +69,19 @@ class LoginViewModelTest : StringSpec({
         vm.uiState.value.usuarioError.shouldNotBeNull()
         vm.uiState.value.claveError.shouldNotBeNull()
         coVerify(exactly = 0) { auth.login(any(), any()) }
+    }
+
+    "si el backend está apagado se avisa que no hay conexión" {
+        val auth = mockk<AuthRepository>()
+        coEvery { auth.login(any(), any()) } throws java.io.IOException("Connection refused")
+        val vm = LoginViewModel(auth, SesionRepository())
+
+        vm.onUsuarioChange("admin")
+        vm.onClaveChange("1234")
+        vm.iniciarSesion()
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.uiState.value.errorGeneral shouldBe BackendRemoto.SIN_CONEXION
+        vm.uiState.value.loginExitoso shouldBe false
     }
 })
