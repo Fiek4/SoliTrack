@@ -76,7 +76,9 @@ com.example.solitrack
 
 ## ▶️ Cómo ejecutar
 
-**Requisitos:** Android Studio reciente (2025.1 Narwhal o superior, compatible con Android Gradle Plugin 8.12) con **JDK 17 o 21** configurado como *Gradle JDK* (Settings → Build Tools → Gradle).
+**Requisitos:** Android Studio 2025.1 Narwhal o superior, incluido **2026.1 Quail** (Android Gradle Plugin 8.12).
+
+> **JDK:** Gradle 8.14 no funciona con JDK 25, que es el que trae Android Studio Quail. Por eso el proyecto fija **JDK 21** en `gradle/gradle-daemon-jvm.properties` (y en `backend/gradle/`): Android Studio y `gradlew` lo usan automáticamente y, si el PC no lo tiene, Gradle lo descarga solo. No hace falta cambiar el *Gradle JDK* a mano.
 
 1. Clonar el repositorio:
    ```
