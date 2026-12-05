@@ -1,5 +1,6 @@
 package com.example.solitrack.ui.detalle
 
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.local.ComentarioEntity
 import com.example.solitrack.data.local.HistorialEntity
 import com.example.solitrack.data.local.SolicitudEntity
@@ -241,5 +242,25 @@ class DetalleViewModelTest : StringSpec({
         vm.mensajeMostrado()
 
         vm.mensaje.value.shouldBeNull()
+    }
+
+    // ---------- BACKEND ----------
+
+    "al abrir el detalle se pide la versión más reciente al servidor" {
+        val repository = repo()
+
+        crearViewModel(repository = repository)
+
+        coVerify(exactly = 1) { repository.sincronizarDetalle(1) }
+    }
+
+    "si el servidor no responde se avisa y se muestra la copia de Room" {
+        val repository = repo()
+        coEvery { repository.sincronizarDetalle(1) } throws java.io.IOException("Connection refused")
+
+        val vm = crearViewModel(repository = repository)
+
+        vm.mensaje.value shouldBe BackendRemoto.SIN_CONEXION
+        vm.uiState.first { !it.cargando }.solicitud shouldBe recibida
     }
 })

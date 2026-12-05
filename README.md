@@ -76,20 +76,40 @@ com.example.solitrack
 
 ## ▶️ Cómo ejecutar
 
-**Requisitos:** Android Studio reciente (2025.1 Narwhal o superior, compatible con Android Gradle Plugin 8.12) con **JDK 17 o 21** configurado como *Gradle JDK* (Settings → Build Tools → Gradle).
+**Requisitos:** Android Studio 2025.1 Narwhal o superior, incluido **2026.1 Quail** (Android Gradle Plugin 8.12).
+
+> **JDK:** Gradle 8.14 no funciona con JDK 25, que es el que trae Android Studio Quail. Por eso el proyecto fija **JDK 21** en `gradle/gradle-daemon-jvm.properties` (y en `backend/gradle/`): Android Studio y `gradlew` lo usan automáticamente y, si el PC no lo tiene, Gradle lo descarga solo. No hace falta cambiar el *Gradle JDK* a mano.
 
 1. Clonar el repositorio:
    ```
    git clone https://github.com/Fiek4/SoliTrack.git
    ```
 2. Abrir la carpeta en **Android Studio** y esperar la sincronización de Gradle.
-3. Ejecutar en un emulador o dispositivo con **Android 7.0 (API 24)** o superior.
-4. Iniciar sesión con la cuenta de prueba:
-   - Usuario: `cliente`
-   - Contraseña: `1234`
-5. Aceptar los permisos de notificaciones y cámara cuando la app los solicite.
+3. **Encender el backend** en una terminal y dejarla abierta (necesita JDK 21):
+   ```
+   cd backend
+   .\gradlew bootRun
+   ```
+   Está listo cuando aparece `Tomcat started on port 8080`.
+4. Ejecutar la app en un **emulador** con **Android 7.0 (API 24)** o superior.
+5. Iniciar sesión con una cuenta de prueba (clave `1234`): `cliente`, `admin`, `tecnico` o `tecnico2`.
+6. Aceptar los permisos de notificaciones y cámara cuando la app los solicite.
 
-Para correr las pruebas unitarias: clic derecho en `app/src/test/.../SolicitudValidatorTest.kt` → **Run**.
+Pruebas unitarias de la app: `.\gradlew testDebugUnitTest`. Cobertura: `.\gradlew koverHtmlReportDebug`.
+
+### 🔌 Conexión con el backend
+
+La app usa **dos API REST** con Retrofit:
+
+| API | Para qué | Dónde |
+|---|---|---|
+| Catálogo de servicios (externa: GitHub + JSONPlaceholder) | Sugerencias del formulario y CRUD del catálogo | `data/remote/ApiService.kt` |
+| **Backend propio Spring Boot** (`backend/`) | Login, solicitudes, estados, historial y comentarios por rol | `data/remote/BackendApi.kt` |
+
+- El emulador llega al PC con `http://10.0.2.2:8080/` (`data/remote/BackendInstance.kt`). En un celular real se usa la IP del PC en la misma red wifi y se agrega en `res/xml/network_security_config.xml`.
+- Cada cambio se envía al backend y lo que responde se guarda en **Room** como copia local. Si el backend está apagado, la app avisa y muestra la última copia guardada.
+- Para trabajar solo con Room, como en las entregas anteriores: `BackendInstance.ACTIVADO = false`.
+- Endpoints, cuentas y códigos de respuesta: [`backend/README.md`](backend/README.md).
 
 > Todos los datos, usuarios e imágenes de la app son **ficticios**.
 
