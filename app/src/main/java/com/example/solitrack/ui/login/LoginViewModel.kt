@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.solitrack.SoliTrackApp
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.repository.AuthRepository
 import com.example.solitrack.data.repository.SesionRepository
 import kotlinx.coroutines.delay
@@ -57,9 +58,9 @@ class LoginViewModel(
         _uiState.update { it.copy(cargando = true, errorGeneral = null) }
 
         viewModelScope.launch {
-            delay(800) // Simula la espera de un servidor (se ve el indicador de carga)
+            delay(800) // Deja ver el indicador de carga
             try {
-                // Room busca el usuario; si existe, se guarda en la sesión con su rol
+                // El backend (o Room, sin backend) valida el usuario; si existe, se guarda en la sesión con su rol
                 val usuario = repository.login(actual.usuario.trim(), actual.clave)
 
                 _uiState.update {
@@ -72,7 +73,10 @@ class LoginViewModel(
                 }
             } catch (e: Exception) {
                 _uiState.update {
-                    it.copy(cargando = false, errorGeneral = "No se pudo iniciar sesión. Intenta nuevamente.")
+                    it.copy(
+                        cargando = false,
+                        errorGeneral = BackendRemoto.mensajeDeError(e, "No se pudo iniciar sesión. Intenta nuevamente.")
+                    )
                 }
             }
         }

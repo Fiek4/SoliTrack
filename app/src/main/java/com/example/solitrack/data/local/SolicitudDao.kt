@@ -3,6 +3,7 @@ package com.example.solitrack.data.local
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -43,4 +44,20 @@ interface SolicitudDao {
 
     @Query("UPDATE solicitudes SET codigo = :codigo WHERE id = :id")
     suspend fun asignarCodigo(id: Long, codigo: String)
+
+    // ---------- COPIA LOCAL DE LO QUE ENTREGA EL BACKEND ----------
+    // REPLACE: si ya existe una solicitud con ese id, la reemplaza por la del servidor
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardar(solicitud: SolicitudEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardarTodas(solicitudes: List<SolicitudEntity>)
+
+    // Quita las que el servidor ya no entrega (borradas o de otro usuario)
+    @Query("DELETE FROM solicitudes WHERE id NOT IN (:ids)")
+    suspend fun eliminarExcepto(ids: List<Long>)
+
+    @Query("DELETE FROM solicitudes")
+    suspend fun eliminarTodas()
 }

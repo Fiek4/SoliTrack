@@ -14,6 +14,7 @@ import com.example.solitrack.data.local.UsuarioEntity
 import com.example.solitrack.data.model.AccionEstado
 import com.example.solitrack.data.model.FlujoEstados
 import com.example.solitrack.data.model.Prioridad
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.repository.AuthRepository
 import com.example.solitrack.data.repository.SesionRepository
 import com.example.solitrack.data.repository.SolicitudRepository
@@ -89,6 +90,14 @@ class DetalleViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetalleUiState())
 
     init {
+        // Trae del backend la versión más reciente (estado, historial y comentarios)
+        viewModelScope.launch {
+            try {
+                repository.sincronizarDetalle(solicitudId)
+            } catch (e: Exception) {
+                _mensaje.value = BackendRemoto.mensajeDeError(e, "No se pudo actualizar desde el servidor")
+            }
+        }
         viewModelScope.launch {
             tecnicos.value = try { authRepository.obtenerTecnicos() } catch (e: Exception) { emptyList() }
         }
@@ -142,7 +151,8 @@ class DetalleViewModel(
                 bloque()
                 exito
             } catch (e: Exception) {
-                "No se pudo guardar el cambio"
+                // Ej: el backend responde 409 si el estado ya cambió
+                BackendRemoto.mensajeDeError(e, "No se pudo guardar el cambio")
             }
         }
     }

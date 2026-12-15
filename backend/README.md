@@ -33,6 +33,11 @@ Pruebas:
 `POST /api/auth/login` con `{"usuario":"cliente","clave":"1234"}` devuelve `{"token":"...","usuario":{...}}`.
 Las demás peticiones llevan la cabecera `Authorization: Bearer <token>`.
 `POST /api/auth/logout` cierra la sesión. Al reiniciar la API hay que volver a iniciar sesión.
+`GET /api/tecnicos` lista los técnicos para cualquier perfil con sesión (la app muestra el nombre del técnico asignado).
+
+## Conexión con la app
+
+La app Android consume esta API con Retrofit (`app/.../data/remote/BackendApi.kt`). Desde el emulador la dirección es `http://10.0.2.2:8080/`. Hay que encender la API antes de abrir la app.
 
 ## Cliente · `/api/cliente`
 

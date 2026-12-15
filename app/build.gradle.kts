@@ -126,6 +126,7 @@ kover {
                     "*.SoliTrackApp",
                     "*.AppDatabase", "*.AppDatabase\$*",
                     "*.RetrofitInstance",
+                    "*.BackendInstance",
                     "*.CamaraUtils",
                     "*.CompartirUtils",
                     "*.NotificacionUtils"

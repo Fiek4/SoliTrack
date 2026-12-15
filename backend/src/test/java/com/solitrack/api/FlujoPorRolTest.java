@@ -95,6 +95,12 @@ class FlujoPorRolTest {
         llamar("PUT", "/api/admin/solicitudes/1/cerrar", login("tecnico"), null, 403);
         llamar("POST", "/api/auth/login", null, "{\"usuario\":\"admin\",\"clave\":\"mala\"}", 401);
 
+        // La lista de técnicos la puede pedir cualquier perfil con sesión
+        llamar("GET", "/api/tecnicos", null, null, 401);
+        JsonNode tecnicos = llamar("GET", "/api/tecnicos", login("cliente"), null, 200);
+        assertEquals(2, tecnicos.size());
+        for (JsonNode t : tecnicos) assertEquals("TECNICO", t.get("rol").asText());
+
         JsonNode sesion = llamar("POST", "/api/auth/login", null, "{\"usuario\":\"admin\",\"clave\":\"1234\"}", 200);
         assertNull(sesion.get("usuario").get("clave"));            // la clave nunca viaja
         String token = sesion.get("token").asText();

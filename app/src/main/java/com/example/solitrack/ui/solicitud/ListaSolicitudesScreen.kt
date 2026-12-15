@@ -38,6 +38,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -84,6 +86,17 @@ fun ListaSolicitudesScreen(
     // Qué puede hacer cada perfil en esta pantalla
     val puedeCrear = rol == Rol.CLIENTE
     val puedeEliminar = rol == Rol.CLIENTE || rol == Rol.ADMINISTRADOR
+
+    // Al abrir la pantalla (o volver desde el detalle) se piden los datos al backend
+    val aviso by viewModel.aviso.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { viewModel.sincronizar() }
+    LaunchedEffect(aviso) {
+        aviso?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.avisoMostrado()
+        }
+    }
 
     // Solicitud que el usuario quiere eliminar (null = diálogo cerrado)
     var porEliminar by remember { mutableStateOf<SolicitudEntity?>(null) }
@@ -139,6 +152,7 @@ fun ListaSolicitudesScreen(
                 }
             )
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             // Solo el cliente registra solicitudes nuevas
             if (puedeCrear) {

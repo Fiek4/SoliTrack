@@ -1,5 +1,6 @@
 package com.example.solitrack.ui.solicitud
 
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.local.SolicitudEntity
 import com.example.solitrack.data.local.UsuarioEntity
 import com.example.solitrack.data.model.Rol
@@ -276,5 +277,40 @@ class SolicitudViewModelTest : StringSpec({
         vm.eliminar(3)
 
         coVerify(exactly = 1) { repo.eliminar(3) }
+    }
+
+    // ---------- BACKEND ----------
+
+    "sincronizar pide los datos al servidor a través del repositorio" {
+        val repo = repoSolicitudes()
+        coEvery { repo.sincronizar() } returns Unit
+        val vm = crearViewModel(solicitudRepo = repo)
+
+        vm.sincronizar()
+
+        coVerify(exactly = 1) { repo.sincronizar() }
+        vm.aviso.value.shouldBeNull()
+    }
+
+    "si el backend está apagado la lista avisa y sigue mostrando la copia de Room" {
+        val repo = repoSolicitudes()
+        coEvery { repo.sincronizar() } throws java.io.IOException("Connection refused")
+        val vm = crearViewModel(solicitudRepo = repo)
+
+        vm.sincronizar()
+
+        vm.aviso.value shouldBe BackendRemoto.SIN_CONEXION
+        vm.avisoMostrado()
+        vm.aviso.value.shouldBeNull()
+    }
+
+    "si el servidor no deja eliminar se avisa y la app no se cae" {
+        val repo = repoSolicitudes()
+        coEvery { repo.eliminar(3) } throws IllegalStateException("403")
+        val vm = crearViewModel(solicitudRepo = repo)
+
+        vm.eliminar(3)
+
+        vm.aviso.value shouldBe "No se pudo eliminar la solicitud"
     }
 })

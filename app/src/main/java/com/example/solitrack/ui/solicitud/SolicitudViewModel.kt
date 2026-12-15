@@ -11,6 +11,7 @@ import com.example.solitrack.data.local.SolicitudEntity
 import com.example.solitrack.data.local.UsuarioEntity
 import com.example.solitrack.data.model.Rol
 import com.example.solitrack.data.model.Servicio
+import com.example.solitrack.data.remote.BackendRemoto
 import com.example.solitrack.data.repository.ServicioRepository
 import com.example.solitrack.data.repository.SesionRepository
 import com.example.solitrack.data.repository.SolicitudRepository
@@ -63,6 +64,27 @@ class SolicitudViewModel(
     val solicitudesFiltradas: StateFlow<List<SolicitudEntity>?> = combine(solicitudes, _filtros) { lista, f ->
         lista?.filter { f.coincide(it) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // ---------- SINCRONIZAR CON EL BACKEND ----------
+    // Mensaje para el Snackbar de la lista (null = nada que mostrar)
+    private val _aviso = MutableStateFlow<String?>(null)
+    val aviso: StateFlow<String?> = _aviso.asStateFlow()
+
+    // La lista y el resumen lo llaman al abrirse: trae los datos del servidor a Room.
+    // Si el servidor no responde, se sigue mostrando la última copia guardada en Room.
+    fun sincronizar() {
+        viewModelScope.launch {
+            try {
+                repository.sincronizar()
+            } catch (e: Exception) {
+                _aviso.value = BackendRemoto.mensajeDeError(e, "No se pudo actualizar la lista")
+            }
+        }
+    }
+
+    fun avisoMostrado() {
+        _aviso.value = null
+    }
 
     fun onBusquedaChange(texto: String) = _filtros.update { it.copy(busqueda = texto) }
 
@@ -231,7 +253,10 @@ class SolicitudViewModel(
                 _uiState.update {
                     it.copy(
                         guardando = false,
-                        errorGeneral = "No se pudo guardar la solicitud. Intenta nuevamente."
+                        // Si el backend rechazó los datos, se muestra su mensaje
+                        errorGeneral = BackendRemoto.mensajeDeError(
+                            e, "No se pudo guardar la solicitud. Intenta nuevamente."
+                        )
                     )
                 }
             }
@@ -242,7 +267,11 @@ class SolicitudViewModel(
     // No hace falta actualizar la lista a mano: Room emite la lista nueva
     fun eliminar(id: Long) {
         viewModelScope.launch {
-            repository.eliminar(id)
+            try {
+                repository.eliminar(id)
+            } catch (e: Exception) {
+                _aviso.value = BackendRemoto.mensajeDeError(e, "No se pudo eliminar la solicitud")
+            }
         }
     }
 

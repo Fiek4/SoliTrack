@@ -2,6 +2,7 @@ package com.example.solitrack.data.local
 
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
@@ -28,4 +29,11 @@ interface SeguimientoDao {
 
     @Query("DELETE FROM comentarios WHERE solicitudId = :solicitudId")
     suspend fun eliminarComentarios(solicitudId: Long)
+
+    // Copia local del historial y los comentarios que entrega el backend
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardarHistorial(historial: List<HistorialEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun guardarComentarios(comentarios: List<ComentarioEntity>)
 }

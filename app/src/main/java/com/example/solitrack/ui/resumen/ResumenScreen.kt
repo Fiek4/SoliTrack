@@ -27,6 +27,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -51,6 +52,9 @@ fun ResumenScreen(
 ) {
     // El administrador recibe todas las solicitudes
     val solicitudes by viewModel.solicitudes.collectAsState()
+
+    // Los totales se calculan con los datos más recientes del backend
+    LaunchedEffect(Unit) { viewModel.sincronizar() }
 
     Scaffold(
         topBar = {
