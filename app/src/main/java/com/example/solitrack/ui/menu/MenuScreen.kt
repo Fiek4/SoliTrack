@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.example.solitrack.data.local.UsuarioEntity
 import com.example.solitrack.data.model.Rol
+import com.example.solitrack.ui.indicadores.IndicadoresCard
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +89,9 @@ fun MenuScreen(
                     leadingIcon = { Icon(Icons.Filled.Badge, contentDescription = null) }
                 )
             }
+
+            // Datos de la API pública externa (mindicador.cl), visibles para todos los perfiles
+            IndicadoresCard()
 
             // Cada perfil ve opciones distintas (caso 009D)
             when (usuario.rol) {

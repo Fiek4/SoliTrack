@@ -2,7 +2,7 @@
 
 Aplicación móvil Android para la **gestión y seguimiento de solicitudes de clientes** de una pequeña empresa de servicios informáticos y digitales.
 
-Proyecto de la asignatura **DSY1105 – Desarrollo de Aplicaciones Móviles** (Duoc UC, sección 009V) · Evaluación Parcial 2.
+Proyecto de la asignatura **DSY1105 – Desarrollo de Aplicaciones Móviles** (Duoc UC, sección 009V) · Evaluación Final Transversal.
 
 ## 👥 Integrantes
 
@@ -97,17 +97,31 @@ Pruebas unitarias de la app: `.\gradlew testDebugUnitTest`. Cobertura: `.\gradle
 
 ### 🔌 Conexión con el backend
 
-La app usa **dos API REST** con Retrofit:
+La app usa **tres API REST** con Retrofit:
 
 | API | Para qué | Dónde |
 |---|---|---|
 | Catálogo de servicios (externa: GitHub + JSONPlaceholder) | Sugerencias del formulario y CRUD del catálogo | `data/remote/ApiService.kt` |
 | **Backend propio Spring Boot** (`backend/`) | Login, solicitudes, estados, historial y comentarios por rol | `data/remote/BackendApi.kt` |
+| **API pública mindicador.cl** | Indicadores del día (UF, dólar, UTM) en el menú | `data/remote/IndicadoresApi.kt` |
 
 - El emulador llega al PC con `http://10.0.2.2:8080/` (`data/remote/BackendInstance.kt`). En un celular real se usa la IP del PC en la misma red wifi y se agrega en `res/xml/network_security_config.xml`.
 - Cada cambio se envía al backend y lo que responde se guarda en **Room** como copia local. Si el backend está apagado, la app avisa y muestra la última copia guardada.
 - Para trabajar solo con Room, como en las entregas anteriores: `BackendInstance.ACTIVADO = false`.
 - Endpoints, cuentas y códigos de respuesta: [`backend/README.md`](backend/README.md).
+
+### 🌐 API externa pública (mindicador.cl)
+
+El menú muestra la UF, el dólar y la UTM del día desde `https://mindicador.cl/api` (GET, sin login, por HTTPS). Los servicios se suelen cotizar en UF, así el cliente ve su valor en pesos. A diferencia del backend propio, esta API no la controlamos: solo se lee, y si no responde la tarjeta muestra un aviso y un botón para reintentar sin afectar al resto de la app.
+
+## 🔏 Firma del APK (release)
+
+1. En Android Studio: **Build → Generate Signed App Bundle / APK → APK → Create new…** y crear `solitrack-release.jks` en la raíz del proyecto (alias `solitrack`).
+2. Copiar `keystore.properties.example` como `keystore.properties` y completar las claves. Ese archivo y el `.jks` están en `.gitignore`: no se suben a GitHub.
+3. Generar el APK firmado con `.\gradlew assembleRelease`. Queda en `app/build/outputs/apk/release/app-release.apk`.
+4. Verificar la firma: `apksigner verify --print-certs app-release.apk` (en `Android/Sdk/build-tools/<versión>/`).
+
+La configuración está en `app/build.gradle.kts` (`signingConfigs` → `release`). Android solo instala APK firmados, y la firma identifica al autor: las actualizaciones futuras deben firmarse con la misma llave.
 
 > Todos los datos, usuarios e imágenes de la app son **ficticios**.
 

@@ -4,8 +4,10 @@ import android.app.Application
 import com.example.solitrack.data.local.AppDatabase
 import com.example.solitrack.data.remote.BackendInstance
 import com.example.solitrack.data.remote.BackendRemoto
+import com.example.solitrack.data.remote.IndicadoresInstance
 import com.example.solitrack.data.remote.RetrofitInstance
 import com.example.solitrack.data.repository.AuthRepository
+import com.example.solitrack.data.repository.IndicadoresRepository
 import com.example.solitrack.data.repository.ServicioRepository
 import com.example.solitrack.data.repository.SesionRepository
 import com.example.solitrack.data.repository.SolicitudRepository
@@ -41,5 +43,10 @@ class SoliTrackApp : Application() {
     // Catálogo de servicios desde la API REST (Retrofit)
     val servicioRepository: ServicioRepository by lazy {
         ServicioRepository(RetrofitInstance.api)
+    }
+
+    // Indicadores económicos desde una API pública externa (mindicador.cl)
+    val indicadoresRepository: IndicadoresRepository by lazy {
+        IndicadoresRepository(IndicadoresInstance.api)
     }
 }
