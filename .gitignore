@@ -19,3 +19,8 @@ local.properties
 
 # Carpeta de apoyo con los códigos (no se sube al repo)
 SoliTrack-Codigos/
+
+# Firma del APK: la llave y sus contraseñas nunca se suben al repositorio
+keystore.properties
+*.jks
+*.keystore

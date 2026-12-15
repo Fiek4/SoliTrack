@@ -1,9 +1,18 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)            // Necesario para que Room genere su código
     alias(libs.plugins.kover)          // Mide la cobertura de las pruebas unitarias
+}
+
+// Datos de la firma del APK. Se leen de keystore.properties (en la raíz del proyecto),
+// que NO se sube a GitHub porque contiene las contraseñas. Ver keystore.properties.example
+val firmaProps = Properties().apply {
+    val archivo = rootProject.file("keystore.properties")
+    if (archivo.exists()) archivo.inputStream().use { load(it) }
 }
 
 android {
@@ -20,8 +29,24 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Firma digital del APK release con nuestro archivo .jks
+    signingConfigs {
+        create("release") {
+            if (!firmaProps.isEmpty) {
+                storeFile = rootProject.file(firmaProps.getProperty("storeFile"))
+                storePassword = firmaProps.getProperty("storePassword")
+                keyAlias = firmaProps.getProperty("keyAlias")
+                keyPassword = firmaProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // Solo se firma si existe keystore.properties (así el proyecto compila igual sin él)
+            if (!firmaProps.isEmpty) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -126,6 +151,7 @@ kover {
                     "*.SoliTrackApp",
                     "*.AppDatabase", "*.AppDatabase\$*",
                     "*.RetrofitInstance",
+                    "*.IndicadoresInstance",
                     "*.BackendInstance",
                     "*.CamaraUtils",
                     "*.CompartirUtils",
